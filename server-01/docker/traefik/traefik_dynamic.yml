@@ -1,0 +1,43 @@
+http:
+
+    # serversTransport: allow Traefik to proxy to backends that use self-signed certificates.
+    # Synology DSM uses a self-signed cert by default on port 5001.
+    serversTransports:
+        ignoreSSL:
+            insecureSkipVerify: true
+
+    routers:
+
+        # ── NAS (Synology DSM) ────────────────────────────────────────────────────
+        nas:
+            rule: "Host(`nas.home.eefting.io`)"
+            service: nas
+            entryPoints:
+                - websecure
+            tls:
+                certResolver: letsencrypt
+
+        # ── Add more routers below following the same pattern ─────────────────────
+        # example-service:
+        #     rule: "Host(`myservice.home.eefting.io`)"
+        #     service: example-service
+        #     entryPoints:
+        #         - websecure
+        #     tls:
+        #         certResolver: letsencrypt
+
+    services:
+
+        # ── NAS (Synology DSM) ────────────────────────────────────────────────────
+        # DSM serves HTTPS on port 5001. serversTransport ignores the self-signed cert.
+        nas:
+            loadBalancer:
+                serversTransport: ignoreSSL
+                servers:
+                    - url: "https://192.168.1.50:5001"
+
+        # ── Add more services below following the same pattern ────────────────────
+        # example-service:
+        #     loadBalancer:
+        #         servers:
+        #             - url: "http://192.168.1.x:PORT"

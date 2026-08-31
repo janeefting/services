@@ -1,0 +1,42 @@
+# Traefik static configuration — server-01 (home server, VPN-only)
+# TLS certificates are obtained via Let's Encrypt DNS-01 challenge.
+# DNS-01 is required because server-01 is not publicly reachable on port 80.
+
+api:
+    dashboard: true
+    insecure: true  # Dashboard is only reachable at 10.8.0.4:8080 (VPN-only), so this is acceptable.
+
+entryPoints:
+    web:
+        address: ":80"
+        http:
+            redirections:
+                entryPoint:
+                    to: websecure
+                    scheme: https
+    websecure:
+        address: ":443"
+
+providers:
+    # Watch the dynamic config file for routes to LAN services.
+    file:
+        filename: /traefik_dynamic.yml
+        watch: true
+    # Optionally expose future Docker containers on this host via labels.
+    docker:
+        exposedByDefault: false
+        network: traefik
+
+certificatesResolvers:
+    letsencrypt:
+        acme:
+            email: admin@eefting.io       # ← change to your email
+            storage: /acme.json
+            dnsChallenge:
+                provider: route53
+                resolvers:
+                    - "8.8.8.8:53"
+                    - "1.1.1.1:53"
+
+log:
+    level: INFO

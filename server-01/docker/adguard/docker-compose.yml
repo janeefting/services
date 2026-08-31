@@ -1,0 +1,29 @@
+services:
+    adguard:
+        image: adguard/adguardhome:latest
+        container_name: adguard
+        restart: unless-stopped
+        ports:
+            # DNS — bound to WireGuard IP only, reachable by VPN clients at 10.8.0.4:53
+            - '10.8.0.4:53:53/tcp'
+            - '10.8.0.4:53:53/udp'
+            # First-run setup wizard (only needed once; can be removed afterwards)
+            - '10.8.0.4:3000:3000/tcp'
+        volumes:
+            - /etc/docker/volumes/adguard/work:/opt/adguardhome/work
+            - /etc/docker/volumes/adguard/conf:/opt/adguardhome/conf
+        networks:
+            - traefik
+        labels:
+            # After first-run setup, access the admin UI via Traefik at https://adguard.home.eefting.io
+            - "traefik.enable=true"
+            - "traefik.http.routers.adguard.rule=Host(`adguard.home.eefting.io`)"
+            - "traefik.http.routers.adguard.entrypoints=websecure"
+            - "traefik.http.routers.adguard.tls.certresolver=letsencrypt"
+            - "traefik.http.routers.adguard.service=adguard"
+            # AdGuard admin UI listens on port 3000 (set during first-run wizard).
+            - "traefik.http.services.adguard.loadbalancer.server.port=3000"
+
+networks:
+    traefik:
+        external: true
